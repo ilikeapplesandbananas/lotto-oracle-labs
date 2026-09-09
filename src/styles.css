@@ -156,3 +156,46 @@
     color: var(--color-foreground);
   }
 }
+
+@theme inline {
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-body);
+    background-image: var(--gradient-hero);
+    background-attachment: fixed;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: 0.02em;
+  }
+}
+
+@utility ball {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-image: var(--gradient-ball);
+  color: oklch(0.22 0.05 100);
+  box-shadow: var(--shadow-ball);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility ball-bonus {
+  background-image: var(--gradient-ball-bonus);
+  color: oklch(0.16 0.04 165);
+}
+
+@utility panel {
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-panel);
+}
