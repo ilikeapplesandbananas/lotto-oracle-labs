@@ -20,7 +20,7 @@ interface Entry {
 export const Route = createFileRoute("/tracker")({
   head: () => ({
     meta: [
-      { title: "Spent vs Won Tracker — SA Lotto Number Generator" },
+      { title: "Spent vs Won | SA Lotto Number Generator" },
       {
         name: "description",
         content:
@@ -82,11 +82,10 @@ function Tracker() {
           Saved on this device only
         </p>
         <h1 className="mt-5 text-5xl leading-none text-foreground sm:text-7xl">
-          Spent <span className="text-primary">vs</span> Won
+          Spent <span className="text-primary">and</span> Won
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Log each draw you play — what the tickets cost and what came back — and see your true
-          return over time.
+          Log each draw you play, record what it cost and what you won, and see your true return over time.
         </p>
       </header>
 
@@ -158,7 +157,7 @@ function Tracker() {
             <div key={g.id} className="panel p-5">
               <h3 className="text-lg text-foreground">{GAMES[g.id].name.split(" /")[0]}</h3>
               <p className="mt-2 text-sm text-muted-foreground">
-                Spent {formatRand(g.spent)} · Won {formatRand(g.won)}
+                Spent {formatRand(g.spent)}. Won {formatRand(g.won)}.
               </p>
               <p className={cn("mt-1 text-sm font-semibold", g.won - g.spent >= 0 ? "text-accent" : "text-destructive")}>
                 {formatRand(g.won - g.spent)}
@@ -171,7 +170,7 @@ function Tracker() {
       <section className="mt-8 space-y-2" aria-live="polite">
         {entries.length === 0 ? (
           <p className="panel p-10 text-center text-sm text-muted-foreground">
-            No entries yet — add your first ticket above.
+            No entries yet. Add your first ticket above.
           </p>
         ) : (
           entries.map((e) => (

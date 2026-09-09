@@ -22,13 +22,13 @@ const EMPTY: DrawsByGame = { lotto: [], powerball: [], daily: [] };
 export const Route = createFileRoute("/stats")({
   head: () => ({
     meta: [
-      { title: "Past-Draws Frequency — SA Lotto Number Generator" },
+      { title: "Past Draw Frequency | SA Lotto Number Generator" },
       {
         name: "description",
         content:
           "Enter past LOTTO, PowerBall or Daily LOTTO results and see how often each number has been drawn, as a colour heatmap.",
       },
-      { property: "og:title", content: "Past-Draws Frequency Heatmap" },
+      { property: "og:title", content: "Past Draw Frequency Heatmap" },
       {
         property: "og:description",
         content: "Record real draw results and visualise number frequency per game.",
@@ -95,15 +95,14 @@ function Stats() {
       <header className="text-center">
         <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1 text-xs uppercase tracking-widest text-muted-foreground">
           <BarChart3 className="h-3.5 w-3.5 text-accent" />
-          Your own results log · saved on this device
+          Your results log, saved on this device
         </p>
         <h1 className="mt-5 text-5xl leading-none text-foreground sm:text-7xl">
-          Past-Draws <span className="text-primary">Frequency</span>
+          Past Draw <span className="text-primary">Frequency</span>
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-sm text-muted-foreground sm:text-base">
           Type in results from draws you followed and the heatmap shows how often each number came
-          up. Remember: past frequency has no effect on future draws — every number keeps the same
-          chance each time.
+          up. Past frequency does not affect future draws. Every number keeps the same chance each time.
         </p>
       </header>
 
@@ -134,7 +133,7 @@ function Stats() {
           </div>
           <div>
             <Label htmlFor="draw-numbers" className="text-sm text-muted-foreground">
-              Main numbers ({game.mainCount} numbers, 1–{game.mainMax})
+              Main numbers ({game.mainCount} numbers, from 1 to {game.mainMax})
             </Label>
             <Input
               id="draw-numbers"
@@ -189,7 +188,7 @@ function Stats() {
             <article key={d.id} className="panel flex flex-wrap items-center gap-3 p-4 text-sm">
               <span className="w-28 shrink-0 text-muted-foreground">{d.date}</span>
               <span className="font-semibold tracking-wide text-foreground">
-                {d.numbers.join(" · ")}
+                {d.numbers.join(", ")}
               </span>
               <button
                 onClick={() => remove(d.id)}
