@@ -55,7 +55,7 @@ function secureInt(max: number): number {
   let v = 0;
   do {
     crypto.getRandomValues(buf);
-    v = buf[0];
+    v = buf[0] ?? 0;
   } while (v >= limit);
   return v % max;
 }
@@ -65,7 +65,9 @@ function drawWithoutReplacement(count: number, max: number): number[] {
   const pool = Array.from({ length: max }, (_, i) => i + 1);
   for (let i = 0; i < count; i++) {
     const j = i + secureInt(max - i);
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+    const a = pool[i] as number;
+    pool[i] = pool[j] as number;
+    pool[j] = a;
   }
   return pool.slice(0, count);
 }
@@ -81,14 +83,14 @@ export interface Filters {
 
 export interface Ticket {
   main: number[];
-  bonus?: number;
+  bonus?: number | undefined;
   id: string;
 }
 
 function hasRun(sorted: number[], runLength: number): boolean {
   let run = 1;
   for (let i = 1; i < sorted.length; i++) {
-    run = sorted[i] === sorted[i - 1] + 1 ? run + 1 : 1;
+    run = sorted[i] === (sorted[i - 1] as number) + 1 ? run + 1 : 1;
     if (run >= runLength) return true;
   }
   return false;
@@ -121,12 +123,13 @@ export function generateTicket(cfg: GameConfig, filters: Filters): Ticket {
 
   let bonus: number | undefined;
   if (cfg.bonus) {
-    if (cfg.bonus.drawnFromMainPool) {
+    const bonusCfg = cfg.bonus;
+    if (bonusCfg.drawnFromMainPool) {
       do {
-        bonus = secureInt(cfg.bonus.max) + 1;
+        bonus = secureInt(bonusCfg.max) + 1;
       } while (main.includes(bonus));
     } else {
-      bonus = secureInt(cfg.bonus.max) + 1;
+      bonus = secureInt(bonusCfg.max) + 1;
     }
   }
 
