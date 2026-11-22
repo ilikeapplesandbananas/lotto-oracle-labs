@@ -1,15 +1,42 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - TanStack devtools (dev-only, first), tanstackStart, viteReact, tailwindcss, tsConfigPaths,
-//     nitro (build-only using cloudflare as a default target), VITE_* env injection, @ path alias,
-//     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
-// You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { copyFileSync, existsSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 
-export default defineConfig({
-  tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
-    server: { entry: "server" },
-  },
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import viteReact from "@vitejs/plugin-react";
+import { defineConfig, type Plugin } from "vite";
+
+function githubPagesSpaPlugin(): Plugin {
+  return {
+    name: "github-pages-spa-fallback",
+    closeBundle() {
+      const distDir = resolve(__dirname, "dist");
+      const indexHtml = resolve(distDir, "index.html");
+      if (existsSync(indexHtml)) {
+        copyFileSync(indexHtml, resolve(distDir, "404.html"));
+        writeFileSync(resolve(distDir, ".nojekyll"), "");
+      }
+    },
+  };
+}
+
+export default defineConfig(({ command }) => {
+  const base =
+    process.env["VITE_BASE_PATH"] ?? (command === "build" ? "/lotto-oracle-labs/" : "/");
+
+  return {
+    base,
+    resolve: {
+      tsconfigPaths: true,
+    },
+    plugins: [
+      tanstackRouter({
+        target: "react",
+        autoCodeSplitting: true,
+      }),
+      viteReact(),
+      tailwindcss(),
+      githubPagesSpaPlugin(),
+    ],
+  };
 });

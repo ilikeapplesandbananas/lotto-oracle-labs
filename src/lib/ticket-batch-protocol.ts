@@ -1,11 +1,10 @@
-import type { Filters, GameConfig, Ticket } from "./lotto";
+import type { BatchSummary, GameConfig, Ticket } from "./lotto";
 
 export interface GenerateTicketsRequest {
   cfg: GameConfig;
-  filters: Filters;
   n: number;
+  pastDraws?: number[][] | undefined;
 }
 
 export type GenerateTicketsResponse =
-  | { ok: true; tickets: Ticket[] }
-  | { ok: false; error: string };
+  { ok: true; tickets: Ticket[]; summary: BatchSummary } | { ok: false; error: string };

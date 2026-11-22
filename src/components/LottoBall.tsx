@@ -14,9 +14,9 @@ export function LottoBall({
   return (
     <span
       className={cn(
-        "ball animate-in fade-in zoom-in-75 duration-300 fill-mode-both",
+        "ball animate-in fade-in zoom-in-90 duration-200 fill-mode-both",
         bonus && "ball-bonus",
-        size === "md" ? "h-14 w-14 text-xl" : "h-10 w-10 text-sm",
+        size === "md" ? "h-11 w-11 text-base sm:h-12 sm:w-12 sm:text-lg" : "h-8 w-8 text-xs",
       )}
       style={{ animationDelay: `${delay}ms` }}
       aria-label={bonus ? `Bonus number ${value}` : `Number ${value}`}

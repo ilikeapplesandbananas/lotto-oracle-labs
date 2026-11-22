@@ -1,23 +1,20 @@
-import {
-  generateTicketsAsync,
-  type Filters,
-  type GameConfig,
-  type Ticket,
-} from "./lotto";
+import { generateSmartBatchAsync, type GameConfig, type SmartBatchResult } from "./lotto";
 import type { GenerateTicketsRequest, GenerateTicketsResponse } from "./ticket-batch-protocol";
 
 /**
- * Run CSPRNG batch sampling off the UI thread. Falls back to yielding between
- * tickets if Workers are unavailable (tests, restricted iframes).
+ * Run Smart Pick Engine batch optimization off the UI thread.
+ * Falls back to async main-thread execution if Workers are unavailable.
  */
-export function generateTicketsOffThread(
+export function generateSmartBatchOffThread(
   cfg: GameConfig,
-  filters: Filters,
   n: number,
-  signal?: AbortSignal,
-): Promise<Ticket[]> {
+  options?: { pastDraws?: number[][] | undefined; signal?: AbortSignal | undefined },
+): Promise<SmartBatchResult> {
+  const signal = options?.signal;
+  const pastDraws = options?.pastDraws;
+
   if (typeof Worker === "undefined") {
-    return generateTicketsAsync(cfg, filters, n, signal);
+    return generateSmartBatchAsync(cfg, n, { pastDraws, signal });
   }
 
   return new Promise((resolve, reject) => {
@@ -40,7 +37,7 @@ export function generateTicketsOffThread(
 
     worker.onmessage = (event: MessageEvent<GenerateTicketsResponse>) => {
       const data = event.data;
-      if (data.ok) finish(() => resolve(data.tickets));
+      if (data.ok) finish(() => resolve({ tickets: data.tickets, summary: data.summary }));
       else finish(() => reject(new Error(data.error)));
     };
 
@@ -49,10 +46,10 @@ export function generateTicketsOffThread(
       settled = true;
       signal?.removeEventListener("abort", onAbort);
       worker.terminate();
-      generateTicketsAsync(cfg, filters, n, signal).then(resolve, reject);
+      generateSmartBatchAsync(cfg, n, { pastDraws, signal }).then(resolve, reject);
     };
 
-    const request: GenerateTicketsRequest = { cfg, filters, n };
+    const request: GenerateTicketsRequest = { cfg, n, pastDraws };
     worker.postMessage(request);
   });
 }

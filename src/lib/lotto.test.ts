@@ -5,21 +5,42 @@ import {
   DEFAULT_FILTERS,
   drawUniqueNumbers,
   GAME_CONFIGS,
+  generateSmartBatch,
   generateTicketResult,
   generateTicketsAsync,
   GAMES,
+  longestArithmeticProgression,
   MAX_FILTER_ATTEMPTS,
+  maxPlayslipAlignment,
   NO_FILTERS,
   passesFilters,
+  scoreTicket,
   secureInt,
 } from "./lotto";
 
 describe("game matrices", () => {
-  it("matches official SA National Lottery pool sizes", () => {
-    expect(GAME_CONFIGS.LOTTO).toMatchObject({ poolSize: 52, drawCount: 6, hasBonus: true, bonusPoolSize: 52 });
-    expect(GAME_CONFIGS.POWERBALL).toMatchObject({ poolSize: 50, drawCount: 5, hasBonus: true, bonusPoolSize: 16 });
-    expect(GAME_CONFIGS.DAILY_LOTTO).toMatchObject({ poolSize: 36, drawCount: 5, hasBonus: false });
+  it("matches official SA National Lottery pool sizes and ticket prices", () => {
+    expect(GAME_CONFIGS.LOTTO).toMatchObject({
+      poolSize: 52,
+      drawCount: 6,
+      hasBonus: true,
+      bonusPoolSize: 52,
+    });
+    expect(GAME_CONFIGS.POWERBALL).toMatchObject({
+      poolSize: 50,
+      drawCount: 5,
+      hasBonus: true,
+      bonusPoolSize: 16,
+    });
+    expect(GAME_CONFIGS.DAILY_LOTTO).toMatchObject({
+      poolSize: 36,
+      drawCount: 5,
+      hasBonus: false,
+    });
     expect(GAMES.lotto.mainCount).toBe(GAMES.lotto.drawCount);
+    expect(GAMES.lotto.priceZar).toBe(5);
+    expect(GAMES.powerball.priceZar).toBe(10);
+    expect(GAMES.daily.priceZar).toBe(3);
     expect(GAMES.daily.hasBonus).toBe(false);
   });
 });
@@ -89,13 +110,15 @@ describe("CSPRNG generator limits", () => {
 
 describe("smart filters", () => {
   it("rejects all-even and all-odd mains", () => {
-    expect(passesFilters([2, 4, 6, 8, 10, 12], GAMES.lotto, { ...NO_FILTERS, balanceOddEven: true })).toBe(
-      false,
-    );
-    expect(passesFilters([1, 3, 5, 7, 9, 11], GAMES.lotto, { ...NO_FILTERS, balanceOddEven: true })).toBe(
-      false,
-    );
-    expect(passesFilters([1, 2, 3, 4, 5, 6], GAMES.lotto, { ...NO_FILTERS, balanceOddEven: true })).toBe(true);
+    expect(
+      passesFilters([2, 4, 6, 8, 10, 12], GAMES.lotto, { ...NO_FILTERS, balanceOddEven: true }),
+    ).toBe(false);
+    expect(
+      passesFilters([1, 3, 5, 7, 9, 11], GAMES.lotto, { ...NO_FILTERS, balanceOddEven: true }),
+    ).toBe(false);
+    expect(
+      passesFilters([1, 2, 3, 4, 5, 6], GAMES.lotto, { ...NO_FILTERS, balanceOddEven: true }),
+    ).toBe(true);
   });
 
   it("keeps LOTTO sums inside 115–203", () => {
@@ -134,5 +157,58 @@ describe("smart filters", () => {
     const low = result.numbers.filter((n) => n <= GAMES.lotto.lowMax).length;
     expect(low).toBeGreaterThanOrEqual(GAMES.lotto.minBandCount);
     expect(result.numbers.length - low).toBeGreaterThanOrEqual(GAMES.lotto.minBandCount);
+  });
+});
+
+describe("Smart Pick Engine", () => {
+  it("detects arithmetic progressions and playslip grid alignments", () => {
+    expect(longestArithmeticProgression([5, 10, 15, 20, 25, 30])).toEqual({ length: 6, step: 5 });
+    expect(longestArithmeticProgression([4, 17, 23, 34, 41, 49]).length).toBeLessThan(3);
+
+    // 1, 11, 21, 31, 41 is a full column on a 10-column playslip
+    expect(maxPlayslipAlignment([1, 11, 21, 31, 41, 48])).toBeGreaterThanOrEqual(5);
+  });
+
+  it("scores split-resistant balanced tickets far higher than birthday/pattern tickets", () => {
+    const birthdayPattern = scoreTicket([3, 7, 11, 15, 19, 23], GAMES.lotto, 7);
+    const strongPick = scoreTicket([8, 19, 26, 34, 43, 51], GAMES.lotto, 44);
+
+    expect(strongPick.overall).toBeGreaterThan(85);
+    expect(birthdayPattern.overall).toBeLessThan(55);
+    expect(strongPick.antiSplit).toBeGreaterThan(birthdayPattern.antiSplit);
+    expect(strongPick.patternFree).toBeGreaterThan(birthdayPattern.patternFree);
+  });
+
+  it("penalizes echoing recently recorded past draws", () => {
+    const ticket = [9, 18, 29, 34, 41, 48];
+    const withoutHistory = scoreTicket(ticket, GAMES.lotto, 50, []);
+    const withExactHistory = scoreTicket(ticket, GAMES.lotto, 50, [[9, 18, 29, 34, 41, 48]]);
+
+    expect(withExactHistory.patternFree).toBeLessThan(withoutHistory.patternFree - 40);
+  });
+
+  it("generates high-strength, high-coverage multi-line batches across all SA games", () => {
+    const lottoBatch = generateSmartBatch(GAMES.lotto, 5);
+    expect(lottoBatch.tickets).toHaveLength(5);
+    expect(lottoBatch.summary.avgStrength).toBeGreaterThanOrEqual(80);
+    // 5 lines x 6 numbers = 30 slots; covering optimizer should cover well above 22 unique balls
+    expect(lottoBatch.summary.uniqueNumbersCovered).toBeGreaterThanOrEqual(22);
+    expect(lottoBatch.summary.estimatedCostZar).toBe(25);
+    for (const t of lottoBatch.tickets) {
+      expect(t.main).toHaveLength(6);
+      expect(t.bonus).toBeDefined();
+      expect(t.main).not.toContain(t.bonus);
+    }
+
+    const pbBatch = generateSmartBatch(GAMES.powerball, 5);
+    expect(pbBatch.tickets).toHaveLength(5);
+    expect(pbBatch.summary.estimatedCostZar).toBe(50);
+    const uniquePowerBalls = new Set(pbBatch.tickets.map((t) => t.bonus));
+    expect(uniquePowerBalls.size).toBeGreaterThanOrEqual(4);
+
+    const dailyBatch = generateSmartBatch(GAMES.daily, 5);
+    expect(dailyBatch.tickets).toHaveLength(5);
+    expect(dailyBatch.tickets.every((t) => t.bonus === undefined)).toBe(true);
+    expect(dailyBatch.summary.uniqueNumbersCovered).toBeGreaterThanOrEqual(20);
   });
 });
