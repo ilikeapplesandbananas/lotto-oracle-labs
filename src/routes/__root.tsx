@@ -4,9 +4,17 @@ import {
   Outlet,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
 } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 import { SiteHeader } from "@/components/SiteHeader";
+
+const ROUTE_TITLES: Record<string, string> = {
+  "/": "SA Lotto Picks — Smart Number Generator",
+  "/stats": "Draws & Frequency | SA Lotto Picks",
+  "/tracker": "Spend Tracker | SA Lotto Picks",
+};
 
 function NotFoundComponent() {
   return (
@@ -74,6 +82,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  useEffect(() => {
+    const cleanPath = pathname.replace(/^\/lotto-oracle-labs/, "") || "/";
+    document.title = ROUTE_TITLES[cleanPath] ?? "SA Lotto Picks — Smart Number Generator";
+  }, [pathname]);
 
   return (
     <QueryClientProvider client={queryClient}>

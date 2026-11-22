@@ -1,49 +1,79 @@
 # SA Lotto Picks (`lotto-oracle-labs`)
 
-> A fast, minimalist South African lottery companion web app powered by a cryptographically secure **Smart Pick Engine**, past-draw frequency heatmap, and private on-device spend tracker.
+**Live Website:** [https://ilikeapplesandbananas.github.io/lotto-oracle-labs/](https://ilikeapplesandbananas.github.io/lotto-oracle-labs/)
 
-**Live Site:** https://ilikeapplesandbananas.github.io/lotto-oracle-labs/
+## Description
+
+**SA Lotto Picks** is a clean, lightweight web app built specifically for South Africa's National Lottery games (**LOTTO**, **PowerBall**, and **Daily LOTTO**). It combines a cryptographically secure **Smart Pick Engine**, a **Past Draws & Frequency Heatmap**, and a private **Spend vs. Won Tracker** in one fast, minimalist interface.
+
+Everything runs directly in your browser—no accounts, no tracking, no backend server—and your logged draws and ticket budget stay stored privately on your own device (`localStorage`).
 
 ---
 
-## Overview
+## Why This Project Exists
 
-**SA Lotto Picks** generates quick picks for South Africa's three flagship National Lottery games—**LOTTO**, **PowerBall**, and **Daily LOTTO**—using Web Crypto (`crypto.getRandomValues`) rejection sampling paired with an off-thread multi-objective optimizer. Instead of cluttering the screen with manual toggles, it automatically evaluates candidate pools to reduce jackpot-split risk and maximize number coverage across multiple lines.
+Most lottery number generators either dump dozens of confusing switches on screen or make false "AI prediction" claims. Because every fair lottery draw is mathematically independent, **no algorithm can predict future winning numbers**.
 
-All draw logs and spend records stay 100% local in your browser (`localStorage`) with no accounts, no tracking, and no backend server required.
+Instead, SA Lotto Picks focuses on the two areas where probability, combinatorics, and game theory actually make a difference:
+
+1. **Reducing Jackpot-Split Risk:** Empirical lottery studies (Henze; Ziemba & MacLean) show that human players heavily cluster on calendar dates (`1–31`, especially months `1–12`), lucky numbers (`3, 7, 11, 13, 21`), multiples of `5` or `7`, arithmetic progressions, consecutive runs, and playslip grid lines (rows, columns, and diagonals). Avoiding these crowded patterns reduces the chance of sharing a pari-mutuel prize if your numbers win.
+2. **Maximizing Multi-Line Coverage:** When playing `2–10` lines at once, independent random picks often repeat the same numbers and pairs across lines. This engine uses greedy covering-design diversity to maximize unique pool coverage and diversify Bonus/PowerBall selections across your batch.
 
 ---
 
 ## Supported South African Games
 
-| Game | Format | Price / Line | Draw Schedule | Jackpot Odds |
+| Game | Format | Ticket Price | Draw Days | Jackpot Odds |
 | :--- | :--- | :--- | :--- | :--- |
-| **LOTTO** | 6 from 1–52 + Bonus Ball (same pool) | R5 | Wed & Sat · closes 20:40 | 1 in 20,358,520 |
-| **PowerBall** | 5 from 1–50 + PowerBall (1–16) | R10 | Tue & Fri · closes 20:40 | 1 in 33,900,160 |
-| **Daily LOTTO** | 5 from 1–36 (no bonus, rolldown) | R3 | Daily · closes 20:40 | 1 in 376,992 |
+| **LOTTO** | 6 numbers from 1–52 + Bonus Ball (from same pool) | R5 / line | Wed & Sat (closes 20:40) | 1 in 20,358,520 |
+| **PowerBall** | 5 numbers from 1–50 + PowerBall (1–16) | R10 / line | Tue & Fri (closes 20:40) | 1 in 33,900,160 |
+| **Daily LOTTO** | 5 numbers from 1–36 (no bonus, rolldown jackpot) | R3 / line | Daily (closes 20:40) | 1 in 376,992 |
 
 ---
 
-## How the Smart Pick Engine Works
+## Key Features
 
-Every fair lottery draw is independent, so no algorithm can predict winning numbers or improve the raw mathematical odds of a single line. Instead, the engine runs in a Web Worker and optimizes the two factors mathematics **can** genuinely improve:
+### 1. Smart Number Generator (`/`)
+- **Zero-clutter controls:** Pick your game, select `1`, `2`, `3`, `5`, or `10` lines (matching the 10-board SA playslip limit) with live ZAR cost, and click **Generate smart picks**.
+- **Web Crypto + Web Worker engine:** Draws unbiased candidates with `crypto.getRandomValues` rejection sampling off the main thread, evaluates 72 candidates per line, and randomly tie-breaks among top-scoring elites so every click stays fresh.
+- **Transparent scoring:** Each ticket shows a `0–100` strength badge that expands on click to display `Split-safe`, `Pattern-free`, `Balance` (hypergeometric sum centrality, parity, high/low split, decade spread), and `Sum / >31` count.
+- **Batch coverage & copy:** Displays average batch strength and pool coverage percentage across multiple lines, with 1-click **Copy** for individual lines or **Copy all**.
 
-1. **Jackpot-Split Avoidance (Game Theory — Henze & Ziemba):**
-   Players heavily cluster on calendar dates (`1–31`, especially months `1–12`), culturally salient numbers (`3, 7, 11, 13, 21`), multiples of `5` or `7`, arithmetic progressions, consecutive runs, and playslip grid rows/columns/diagonals. Scoring against these biases reduces the probability of sharing a pari-mutuel prize if a ticket wins.
-2. **Combinatorial Balance:**
-   Evaluates each candidate's sum centrality against the exact hypergeometric mean and standard deviation for that game, along with odd/even parity, low/high distribution, and decade spread.
-3. **Multi-Line Covering Diversity:**
-   When generating 2–10 lines, the optimizer greedily maximizes unique pool coverage, penalizes repeated number pairs across lines, and diversifies Bonus/PowerBall selections—while randomly tie-breaking among top elites via CSPRNG so every generation stays fresh.
-4. **Past-Draw Echo Avoidance:**
-   Any past draws logged on the **Draws** page are automatically checked so generated picks avoid echoing recent winning combinations.
+### 2. Past Draws & Frequency Heatmap (`/stats`)
+- Log real draw results per game and view a color-scaled heatmap showing how frequently each ball has appeared, along with the most drawn numbers.
+- Logged draws automatically feed into the Smart Pick Engine so generated tickets avoid echoing recent winning combinations.
+
+### 3. Spend vs. Won Tracker (`/tracker`)
+- Track ticket spend and winnings by date and game.
+- View real-time **Total Spent**, **Total Won**, **Net Result**, **Return %**, and a per-game breakdown—saved locally on your device only.
 
 ---
 
-## Features
+## Project Structure
 
-- **Smart Generator (`/`):** Pick a game, choose `1 / 2 / 3 / 5 / 10` lines with live ZAR cost, generate picks off-thread, inspect each line's 0–100 strength breakdown (`Split-safe`, `Pattern-free`, `Balance`, `Sum / >31`), and copy individual lines or the full batch in one click.
-- **Draws & Frequency Heatmap (`/stats`):** Log past results per game to view a per-number frequency heatmap and top drawn numbers. Logged draws feed directly into the Smart Engine.
-- **Spend Tracker (`/tracker`):** Record ticket spend versus winnings by date and game to see total spent, total won, net result, and percentage return.
+```text
+src/
+├── main.tsx                        # React SPA entry point
+├── router.tsx                      # TanStack Router setup (GitHub Pages basepath aware)
+├── styles.css                      # Design tokens (oklch), ball & card utilities
+├── components/
+│   ├── SiteHeader.tsx              # Top navigation (Generator, Draws, Tracker)
+│   ├── TicketGenerator.tsx         # Unified game/line controls & batch summary
+│   ├── TicketRow.tsx               # Ticket display, copy action & score breakdown
+│   └── LottoBall.tsx               # Ceramic main ball & gold bonus ball UI
+├── hooks/
+│   └── use-ticket-batch.ts         # Off-thread worker hook + local draw sync
+├── lib/
+│   ├── lotto.ts                    # CSPRNG, anti-split scorer & multi-line optimizer
+│   ├── lotto.worker.ts             # Web Worker batch runner
+│   ├── lotto.test.ts               # Vitest unit test suite (17 tests)
+│   └── store.ts                    # localStorage state & ZAR formatter
+└── routes/
+    ├── __root.tsx                  # App shell & dynamic page title sync
+    ├── index.tsx                   # Generator page (/)
+    ├── stats.tsx                   # Past Draws & Heatmap page (/stats)
+    └── tracker.tsx                 # Spend Tracker page (/tracker)
+```
 
 ---
 
@@ -54,7 +84,7 @@ Every fair lottery draw is independent, so no algorithm can predict winning numb
 - **TanStack Router** (file-based client-side routing)
 - **Web Crypto API** & **Web Workers**
 - **Vitest** for unit testing
-- **GitHub Actions + GitHub Pages** for automated static deployment
+- **GitHub Actions & GitHub Pages** for automated static deployment
 
 ---
 
@@ -63,31 +93,32 @@ Every fair lottery draw is independent, so no algorithm can predict winning numb
 Requires **Node.js 20+** and **npm**.
 
 ```sh
+git clone https://github.com/ilikeapplesandbananas/lotto-oracle-labs.git
+cd lotto-oracle-labs
 npm install
 npm run dev
 ```
 
-### Useful Scripts
+### Available Commands
 
 ```sh
-npm run test     # Run Vitest unit tests
-npm run lint     # Lint with ESLint + Prettier
-npm run build    # Build production static bundle to dist/
+npm run dev      # Start local dev server
+npm run test     # Run unit tests with Vitest
+npm run lint     # Run ESLint + Prettier checks
+npm run build    # Build production static site into dist/
 npm run preview  # Preview the production build locally
 ```
 
 ---
 
-## Deployment (GitHub Pages)
+## Deployment
 
-This repository includes [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which automatically tests, builds, and deploys the static site to **GitHub Pages** on every push to `main`.
+Every push to `main` triggers [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which runs the test suite, builds the static site (`dist/` with `404.html` SPA fallback), and publishes it to **GitHub Pages** at:
 
-1. In your GitHub repository, open **Settings → Pages**.
-2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-3. Push to `main` (or trigger **Deploy to GitHub Pages** manually from the **Actions** tab).
+**https://ilikeapplesandbananas.github.io/lotto-oracle-labs/**
 
 ---
 
 ## Responsible Play
 
-This project is for entertainment and personal record-keeping. Lottery play is strictly for adults (**18+**). Set a budget and play responsibly.
+This project is for entertainment and personal record-keeping only. No software can guarantee or improve the mathematical odds of winning a lottery draw. Lottery play is strictly for adults (**18+**). Set a budget and play responsibly.

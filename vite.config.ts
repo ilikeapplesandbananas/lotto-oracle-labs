@@ -20,9 +20,9 @@ function githubPagesSpaPlugin(): Plugin {
   };
 }
 
-export default defineConfig(({ command }) => {
+export default defineConfig(({ mode }) => {
   const base =
-    process.env["VITE_BASE_PATH"] ?? (command === "build" ? "/lotto-oracle-labs/" : "/");
+    process.env["VITE_BASE_PATH"] ?? (mode === "production" ? "/lotto-oracle-labs/" : "/");
 
   return {
     base,
